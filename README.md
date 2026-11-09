@@ -1,75 +1,36 @@
-# React + TypeScript + Vite
+# Elena's 19. Geburstag
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Hierbei handelt es sich um eine kleine Website für den 19. Geburstag von Elena die als Webapp auf ihr Iphone installiert werden soll. 
 
-Currently, two official plugins are available:
+Allgemeines zur installation
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- [Nodejs Installation](https://nodejs.org/en/download) 
 
-## React Compiler
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Anschließend wird der Projetordner erstellt und darin der Befehl ```npm create vite@latest Geburstag -- --template react-ts``` ausgeführt und ```ESLint``` ausgewählt
+In dem neu erstellten Ornder wird nun noch ```npm install``` und ```npm install lucide-react``` ausgeführt
 
-## Expanding the ESLint configuration
+Um nun die Website zu erreichen wird der Befehl ```npm run dev -- --host``` eingegeben. 
+Nun ist die Seite per Lokaler Adresse, aber auch per IPv4 Adresse im gleichen Netzwerk erreichbar. 
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Um die App nun am Handy sichtbar zu machen wird diese Adresse in Safari geöffnet -> Teilen -> Mehr anzeigen -> Zum Home Bildschirm
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Um das Projet auf Github zu aktulisieren werden folgende Befehle benötigt
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+Erstmaliges herunterladen
+```
+git clone https://github.com/David-Pogner/Elena-Geburtstag.git
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Andermaliges herunterladen
+```
+git pull
+```
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+Hochladen
+```
+git status
+git add .
+git commit -m "Änderungen"
+git push
 ```
