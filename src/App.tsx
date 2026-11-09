@@ -1,80 +1,199 @@
-
-import { Heart, CalendarHeart, Images, Mail, Sparkles } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import './App.css'
 
+const WORDS = ['love you', 'Love You', 'LOVE YOU']
+const COLORS = ['#4682b4', '#1e90ff', '#00bfff', '#6495ed', '#4169e1']
+const CENTER_TEXT = 'Love You'
+
+type Particle = {
+  x: number
+  y: number
+  order: number
+  kind: 'outline' | 'fill'
+  word: string
+  color: string
+  alpha: number
+  flicker: number
+  delay: number
+  sizeMult: number
+}
+
+const rand = (a: number, b: number) => a + Math.random() * (b - a)
+const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)]
+
+const heartXY = (t: number): [number, number] => {
+  const x = 16 * Math.sin(t) ** 3
+  const y =
+    13 * Math.cos(t) -
+    5 * Math.cos(2 * t) -
+    2 * Math.cos(3 * t) -
+    Math.cos(4 * t)
+  return [x, -y]
+}
+
+const makeParticle = (
+  x: number,
+  y: number,
+  order: number,
+  kind: 'outline' | 'fill',
+): Particle => ({
+  x,
+  y,
+  order,
+  kind,
+  word: pick(WORDS),
+  color: pick(COLORS),
+  alpha: 0,
+  flicker: rand(0, Math.PI * 2),
+  delay: 0,
+  sizeMult: rand(0.85, 1.15),
+})
+
+function buildScene(width: number, height: number) {
+  // Herz so skalieren, dass es auf Handy und Desktop passt
+  const scale = Math.min((width * 0.9) / 34, (height * 0.85) / 31)
+  const unit = scale / 20 // 20 = Original-SCALE im pygame-Skript
+  const cx = width / 2
+  const cy = height / 2 - 2.5 * scale // Herz optisch mittig
+
+  const toScreen = (x: number, y: number): [number, number] => [
+    x * scale + cx,
+    y * scale + cy,
+  ]
+
+  const particles: Particle[] = []
+
+  // Outline
+  const nOutline = 160
+  const minGapOutline = 30 * unit
+  const placedOutline: [number, number][] = []
+  const outline: Particle[] = []
+  for (let i = 0; i < nOutline; i++) {
+    const t = (i / nOutline) * 2 * Math.PI
+    const [bx, by] = heartXY(t)
+    const [sx, sy] = toScreen(bx, by)
+    if (placedOutline.some(([px, py]) => Math.hypot(sx - px, sy - py) < minGapOutline)) continue
+    placedOutline.push([sx, sy])
+    outline.push(makeParticle(sx, sy, i, 'outline'))
+  }
+
+  // Füllung
+  const nFill = 130
+  const minGapFill = 46 * unit
+  const placedFill: [number, number][] = []
+  const fill: Particle[] = []
+  let attempts = 0
+  while (fill.length < nFill && attempts < nFill * 80) {
+    attempts++
+    const t = rand(0, 2 * Math.PI)
+    const r = rand(0, 0.86)
+    const [bx, by] = heartXY(t)
+    const [sx, sy] = toScreen(bx * r, by * r)
+    if (placedFill.some(([qx, qy]) => Math.hypot(sx - qx, sy - qy) < minGapFill)) continue
+    placedFill.push([sx, sy])
+    fill.push(makeParticle(sx, sy, Math.floor(rand(0, 321)), 'fill'))
+  }
+
+  const outlineSpan = Math.max(0, ...outline.map((p) => p.order))
+  const framesPerStep = 1.6
+  const fillStart = Math.floor(outlineSpan * framesPerStep) + 30
+  outline.forEach((p) => (p.delay = Math.floor(p.order * framesPerStep)))
+  fill.forEach((p) => (p.delay = fillStart + p.order))
+  particles.push(...outline, ...fill)
+
+  // Mitte des Herzens = Koordinatenursprung
+  const [centerX, centerY] = toScreen(0, 0)
+
+  return { particles, unit, fillStart, centerX, centerY }
+}
+
 function App() {
-  return (
-    <div className="app">
-      <header className="header">
-        <div className="logo">
-          <Heart fill="currentColor" size={22} />
-          <span>Nur wir zwei</span>
-        </div>
-        <Sparkles size={22} />
-      </header>
+  const canvasRef = useRef<HTMLCanvasElement>(null)
 
-      <main>
-        <section className="hero">
-          <p className="eyebrow">EIN KLEINER ORT NUR FÜR UNS</p>
+  useEffect(() => {
+    const canvas = canvasRef.current!
+    const ctx = canvas.getContext('2d')!
+    let raf = 0
+    let last = 0
+    let frame = 0
+    let scene = buildScene(window.innerWidth, window.innerHeight)
 
-          <h1>
-            Hey Elena,
-            <br />
-            <span>schön, dass es dich gibt.</span>
-          </h1>
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const w = window.innerWidth
+      const h = window.innerHeight
+      canvas.width = w * dpr
+      canvas.height = h * dpr
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      scene = buildScene(w, h)
+      frame = 0
+    }
+    resize()
+    window.addEventListener('resize', resize)
 
-          <p className="subtitle">
-            Dieser kleine Ort ist nur für dich.
-            Für unsere Erinnerungen, unsere Liebe
-            und all die schönen Momente, die noch kommen.
-          </p>
+    const loop = (now: number) => {
+      const dt = last ? Math.min((now - last) / (1000 / 60), 3) : 1 // 1 = ein 60-fps-Frame
+      last = now
+      frame += dt
 
-          <div className="hero-heart">
-            <Heart fill="currentColor" size={48} />
-          </div>
+      const w = window.innerWidth
+      const h = window.innerHeight
+      const { particles, unit, fillStart, centerX, centerY } = scene
 
-          <p className="love-note">Für immer ein bisschen mehr ❤️</p>
-        </section>
+      ctx.globalAlpha = 1
+      ctx.shadowBlur = 0
+      ctx.fillStyle = '#000'
+      ctx.fillRect(0, 0, w, h)
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
 
-        <section className="menu">
-          <h2>Unsere kleine Welt</h2>
-          <p className="section-description">
-            Alles, was uns verbindet.
-          </p>
+      for (const p of particles) {
+        if (frame > p.delay && p.alpha < 255) {
+          p.alpha = Math.min(255, p.alpha + (14 + Math.random() * 4) * dt)
+        }
+        const flick = p.alpha >= 255 ? 0.75 + 0.25 * Math.sin(frame * 0.04 + p.flicker) : 1
+        const a = (p.alpha / 255) * flick
+        if (a <= 0) continue
 
-          <div className="cards">
-            <article className="card">
-              <div className="card-icon">
-                <Images size={25} />
-              </div>
-              <h3>Unsere Erinnerungen</h3>
-              <p>Die schönsten Momente von uns beiden.</p>
-            </article>
+        const size = (p.kind === 'outline' ? 20 : 17) * unit * p.sizeMult
+        ctx.globalAlpha = a
+        ctx.font = `bold ${size}px Arial, sans-serif`
+        ctx.fillStyle = p.color
+        ctx.shadowColor = p.color
+        ctx.shadowBlur = a > 0.05 ? 10 * unit : 0
+        ctx.fillText(p.word, p.x, p.y)
+      }
 
-            <article className="card">
-              <div className="card-icon">
-                <Mail size={25} />
-              </div>
-              <h3>Für dich</h3>
-              <p>Kleine Nachrichten, nur für dich geschrieben.</p>
-            </article>
+      // Text in der Mitte
+      const centerStart = fillStart + 200
+      if (frame > centerStart) {
+        const progress = Math.min(1, (frame - centerStart) / 60)
+        const centerAlpha = 1 - Math.exp(-progress * 8)
+        const pulse = 1 + 0.025 * Math.sin(frame * 0.05)
 
-            <article className="card">
-              <div className="card-icon">
-                <CalendarHeart size={25} />
-              </div>
-              <h3>Unsere Geschichte</h3>
-              <p>Unsere gemeinsame Reise und alles, was kommt.</p>
-            </article>
-          </div>
-        </section>
-      </main>
+        ctx.save()
+        ctx.translate(centerX, centerY)
+        ctx.scale(pulse, pulse)
+        ctx.globalAlpha = centerAlpha
+        ctx.font = `bold ${54 * unit}px Georgia, serif`
+        ctx.fillStyle = '#fffaf5'
+        ctx.shadowColor = '#fffaf5'
+        ctx.shadowBlur = 18 * unit
+        ctx.fillText(CENTER_TEXT, 0, 0)
+        ctx.restore()
+      }
 
-      <footer>
-        Mit ganz viel Liebe gemacht ❤️
-      </footer>
-    </div>
-  )
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', resize)
+    }
+  }, [])
+
+  return <canvas ref={canvasRef} className="heart-canvas" />
 }
 
 export default App
