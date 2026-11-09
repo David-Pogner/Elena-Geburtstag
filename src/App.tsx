@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
 const WORDS = ['love you', 'Love You', 'LOVE YOU']
-const COLORS = ['#4682b4', '#1e90ff', '#00bfff', '#6495ed', '#4169e1']
+const COLORS = ['#ECB8B9', '#C0ADD5', '#D199C2', '#FED1D0']
 const CENTER_TEXT = 'Love You'
 
 // ===== Einstellungen =====
